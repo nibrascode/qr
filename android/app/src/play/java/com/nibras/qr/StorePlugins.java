@@ -7,4 +7,7 @@ final class StorePlugins {
     private StorePlugins() {}
 
     static void register(BridgeActivity activity) {}
+
+    /** No-op: Google Play updates itself. */
+    static void onLaunch(BridgeActivity activity) {}
 }
