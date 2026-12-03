@@ -222,11 +222,35 @@ const SUBS = {
   },
 } satisfies Record<Lang, SubsDict>;
 
-export function useSubsM(isHuawei: boolean) {
+/** Simplified Chinese subscription terms (AppGallery review). Not a full app language. */
+const SUBS_ZH: SubsDict = {
+  terms: "订阅条款",
+  autoRenew:
+    "Nibras QR Pro 是自动续订订阅。您选择的套餐将按上方显示的价格，在确认购买时从您的 {store} 账户扣费。除非在周期结束前至少 24 小时取消，否则订阅将在每个周期（月或年）结束时按相同价格自动续订。",
+  cancelHuawei: "取消方式：账户 › 管理订阅，或 设置 › 华为账号 › 付款与购买 › 订阅。",
+  cancelPlay: "取消方式：Google Play › 付款与订阅 › 订阅。",
+  termsUpdated: "生效日期：2026年12月3日",
+  termsBody: [
+    "1. 订阅",
+    "Nibras QR Pro 解锁应用中的额外功能（见订阅页面所列）。免费功能仍可免费使用。",
+    "2. 价格与付款",
+    "价格和周期在购买前显示，并由 {store} 以当地货币扣费。我们不会看到您的付款详情。",
+    "3. 自动续订",
+    "订阅会在每个周期结束时自动续订，下一周期的费用会在当前周期结束前 24 小时内扣除。如需避免下次扣费，请至少提前 24 小时取消。",
+    "4. 取消与退款",
+    "您可以随时在 {store} 的订阅页面取消；Pro 将持续到当前周期结束。退款遵循 {store} 的规则。",
+    "5. 恢复购买",
+    "更换手机或重新安装后，请使用同一 {store} 账户点按“恢复购买”。",
+    "6. 联系方式",
+    "如有疑问，请发送邮件至 nibrascode@gmail.com。一般条款：nibrascode.com/terms。",
+  ],
+};
+
+export function useSubsM(isHuawei: boolean, langOverride?: "az" | "en" | "zh") {
   const { lang } = useI18n();
-  const d = SUBS[lang];
+  const d = langOverride === "zh" ? SUBS_ZH : SUBS[langOverride ?? lang];
   const store = isHuawei ? "AppGallery" : "Google Play";
-  const sub = (s: string) => s.replace(/\{store\}/g, store);
+  const sub = (text: string) => text.replace(/\{store\}/g, store);
   return {
     terms: d.terms,
     autoRenew: sub(d.autoRenew),

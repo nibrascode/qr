@@ -5,9 +5,10 @@
 export type QrPolicy = { title: string; updated: string; paragraphs: readonly string[] };
 
 export const QR_PRIVACY_URL = "https://www.nibrascode.com/privacy/nibras-qr";
+export const QR_PRIVACY_URL_ZH = "https://nibrascode.com/zh/privacy/nibras-qr";
 export const QR_DELETE_URL = "https://www.nibrascode.com/privacy/nibras-qr/delete-account";
 
-export const QR_PRIVACY: { az: QrPolicy; en: QrPolicy } = {
+export const QR_PRIVACY: { az: QrPolicy; en: QrPolicy; zh: QrPolicy } = {
   az: {
     title: "Nibras QR məxfilik siyasəti",
     updated: "Qüvvəyə minmə tarixi: 11 oktyabr 2026 · Tətbiq versiyası 1.0.0",
@@ -84,6 +85,44 @@ export const QR_PRIVACY: { az: QrPolicy; en: QrPolicy } = {
       "If this policy changes, the new version will be published on this page with a new date; important changes will also be shown in the app.",
     ],
   },
+  zh: {
+    title: "Nibras QR 隐私政策",
+    updated: "生效日期：2026年12月3日 · 应用版本 1.1.0",
+    paragraphs: [
+      "1. 概述",
+      "Nibras QR 是一款用于创建、设计和扫描二维码及条形码的 Android 应用。应用以本地优先（local-first）方式运行：核心功能（创建、设计、扫描、模板、已保存的码、历史记录、导出）可在离线状态下仅在您的设备上使用。本政策说明哪些数据会在何时离开您的设备。",
+      "2. 控制者与联系方式",
+      "数据控制者为 Nibras Code（nibrascode.com）。如有隐私、数据或删除相关问题，请发送邮件至 nibrascode@gmail.com。",
+      "3. 相机与图片",
+      "仅在您打开扫描器时使用相机。识别由设备上的 Google ML Kit 离线完成；相机画面不会被存储或发送到任何地方。您从相册选取的图片也仅在设备上解码。您可随时在设备设置中撤销相机权限。",
+      "4. 存储在您设备上的数据",
+      "您创建并保存的码（内容、名称、设计、您添加的标志/背景图、标签）、扫描历史、语言、主题和应用设置保存在应用在设备上的私有存储中。我们无法查看这些数据。您可在应用内删除，或通过卸载应用将其清除。",
+      "5. 扫描结果与链接安全",
+      "仅当您点按“打开”时，才会在浏览器中打开已扫描的链接。可疑链接检查（短链接、IP 地址、http、punycode 等）在设备上离线进行；检查时不会将链接发送到任何地方。",
+      "6. 账户（可选）— 使用 Google 登录",
+      "您可以在没有账户的情况下使用本应用。如果您使用 Google 登录，登录由 Supabase（身份验证服务）处理，我们可能处理：电子邮件地址、姓名、头像链接、您的 Google 账户标识符以及内部用户 ID。这些信息用于管理账户、将 Pro 状态关联到账户，以及（在 Pro 下）同步。会话令牌保存在您的设备上。",
+      "7. 云同步（Pro，已登录用户）",
+      "当您以 Pro 身份登录时，已保存的码（名称、类型、内容、设计——包括标志和背景图、标签、时间戳）会存储在与您账户关联的 Supabase 数据库中，以便在设备之间同步。仅您本人可以访问这些数据（行级访问规则）。",
+      "8. 动态二维码与扫描统计（Pro）",
+      "创建动态二维码时，短链接、名称、目标网址及设置（开/关、到期日期、扫描次数上限）会存储在 Supabase。任何人扫描您的动态码时，统计仅记录：扫描时间、设备类型（手机/平板/电脑）和操作系统（来自浏览器 user-agent）。国家/地区、精确位置和 IP 地址不会写入统计。托管基础设施可能在技术日志中短期保存请求元数据（例如 IP）。",
+      "9. 付款（Google Play 与 RevenueCat）",
+      "Pro 订阅和一次性购买通过 Google Play Billing 处理；付款详情（银行卡等）仅由 Google 处理，我们看不到。我们使用 RevenueCat 管理订阅状态：RevenueCat 会收到应用用户 ID（如果已登录则为您的 Supabase 用户 ID，否则为匿名 ID）、购买信息以及基本的设备/应用信息。我们的服务器仅存储您的 Pro 状态、到期日期、产品和商店名称。",
+      "10. 广告、分析与出售",
+      "本应用不展示广告，也不包含任何广告或分析跟踪 SDK。我们不会出售、出租或为广告目的共享个人数据。",
+      "11. 第三方处理者",
+      "Google（Google 登录；ML Kit 在设备上运行）、Google Play（分发与付款）、Supabase（身份验证、数据库和服务器功能；数据存储在欧盟法兰克福地区）、RevenueCat（订阅状态）。各方政策：policies.google.com/privacy、supabase.com/privacy、revenuecat.com/privacy。",
+      "12. 保留与删除",
+      "设备上的数据会保留到您将其删除或卸载应用为止。账户数据、已同步的码、动态链接及其扫描统计在账户存续期间保留。您可在应用中删除账户：账户 › “删除账户”。这将立即删除您的账户、云端码、动态链接（将停止工作）、扫描统计以及我们服务器上的 Pro 记录。备份中的数据会在有限期限内自动清除。Google Play 和 RevenueCat 会根据各自的政策与法定义务保留购买记录。删除账户不会自动取消订阅 — 请在 Google Play › 付款与订阅 中取消。如果您无法登录，请发送邮件至 nibrascode@gmail.com（详情：nibrascode.com/privacy/nibras-qr/delete-account）。",
+      "13. 安全",
+      "所有网络传输均经过加密（HTTPS/TLS）。数据库中每位用户只能访问自己的数据；服务器密钥不会内置于应用中。",
+      "14. 儿童",
+      "本应用不面向 13 岁以下儿童，我们不会有意收集其个人数据。如果您认为收集了此类数据，请与我们联系，我们将予以删除。",
+      "15. 您的权利",
+      "如需访问、更正或删除您的数据，或反对处理，请发送邮件至 nibrascode@gmail.com。我们将在 30 天内回复。",
+      "16. 变更",
+      "如本政策发生变更，新版本将在本页面以新的日期发布；重要变更也会在应用内提示。",
+    ],
+  },
 };
 
 export const QR_DELETE: { az: QrPolicy; en: QrPolicy } = {
@@ -128,7 +167,7 @@ export const QR_DELETE: { az: QrPolicy; en: QrPolicy } = {
  * code. Sections 6, 9 and 11 are replaced; other Google Play mentions are
  * rewritten for AppGallery.
  */
-const HUAWEI_SECTIONS: Record<"az" | "en", Record<string, [string, string]>> = {
+const HUAWEI_SECTIONS: Record<"az" | "en" | "zh", Record<string, [string, string]>> = {
   az: {
     "6": [
       "6. Hesab (könüllü) — Google və ya e-poçt ilə giriş",
@@ -157,9 +196,26 @@ const HUAWEI_SECTIONS: Record<"az" | "en", Record<string, [string, string]>> = {
       "Google (Sign in with Google in the browser; ML Kit runs on-device), Huawei (HUAWEI AppGallery — distribution and payments), Supabase (authentication, database and server functions; data stored in the EU, Frankfurt region). Their policies: policies.google.com/privacy, consumer.huawei.com/privacy, supabase.com/privacy.",
     ],
   },
+  zh: {
+    "6": [
+      "6. 账户（可选）— 使用 Google 或电子邮件登录",
+      "您可以在没有账户的情况下使用本应用。您可以通过浏览器使用 Google 登录，或使用发送到您邮箱的一次性验证码登录。登录由 Supabase（身份验证服务）处理，我们可能处理：电子邮件地址；在使用 Google 登录时还包括您的姓名、头像链接和 Google 账户标识符；以及内部用户 ID。这些信息用于管理账户、将 Pro 状态关联到账户，以及（在 Pro 下）同步。会话密钥保存在设备上。",
+    ],
+    "9": [
+      "9. 付款（HUAWEI AppGallery）",
+      "Pro 仅为自动续订订阅（包月或包年），并通过华为应用内支付（HUAWEI In-App Purchases，HMS IAP / AppGallery）处理。付款详情（银行卡等）仅由华为处理，我们看不到。对于一笔购买，华为会处理华为账号（HUAWEI ID）、产品标识符、购买令牌、订单和订阅标识符、到期日期以及自动续订状态。如果您已登录，该购买凭证会发送至华为服务器进行验证，并与您的 Pro 状态一并存储在我们的服务器（Supabase）上，且与您的账户关联。订阅会在每个周期结束时自动续订；如需取消：在应用中打开“账户 › 管理订阅”，或前往“设置 › 华为账号 › 付款与购买 › 订阅”（应用市场 › 我的 › 订阅 › Nibras QR）。",
+    ],
+    "11": [
+      "11. 第三方处理者",
+      "Google（通过浏览器的 Google 登录；ML Kit 在设备上运行）、华为（HUAWEI AppGallery — 分发与付款）、Supabase（身份验证、数据库和服务器功能；数据存储在欧盟法兰克福地区）。各方政策：policies.google.com/privacy、consumer.huawei.com/privacy、supabase.com/privacy。",
+    ],
+  },
 };
 
 const HUAWEI_REWRITES: [RegExp, string][] = [
+  [/Google Play › 付款与订阅 › Nibras QR/g, "应用市场 › 我的 › 订阅 › Nibras QR（或在应用内：账户 › 管理订阅）"],
+  [/Google Play › 付款与订阅/g, "应用市场 › 我的 › 订阅"],
+  [/Google Play 和 RevenueCat/g, "华为"],
   [/Google Play › Ödənişlər və abunəliklər › Nibras QR bölməsindən/g, "AppGallery › Mən › Abunəliklər › Nibras QR (və ya tətbiqdə Hesab › İdarə et) bölməsindən"],
   [/Google Play › Payments & subscriptions › Nibras QR/g, "AppGallery › Me › Subscriptions › Nibras QR (or in the app: Account › Manage)"],
   [/Google Play › Ödənişlər və abunəliklər bölməsindən/g, "AppGallery › Mən › Abunəliklər bölməsindən"],
@@ -168,7 +224,7 @@ const HUAWEI_REWRITES: [RegExp, string][] = [
   [/Google Play/g, "HUAWEI AppGallery"],
 ];
 
-export function huaweiPolicy(policy: QrPolicy, lang: "az" | "en"): QrPolicy {
+export function huaweiPolicy(policy: QrPolicy, lang: "az" | "en" | "zh"): QrPolicy {
   const sections = HUAWEI_SECTIONS[lang];
   const out: string[] = [];
   const src = policy.paragraphs;

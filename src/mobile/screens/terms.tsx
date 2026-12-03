@@ -1,16 +1,22 @@
+import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n";
 import { IS_HUAWEI } from "../config";
 import { openUrl } from "../links";
+import { PolicyLangSwitch, defaultPolicyLang, type PolicyLang } from "../policy-lang";
 import { useSubsM } from "../strings-store";
 import { ScreenTitle } from "../ui";
 
 /** Bundled subscription terms (works offline), linked from the paywall. */
 export function TermsScreen() {
-  const s = useSubsM(IS_HUAWEI);
+  const { lang } = useI18n();
+  const [view, setView] = useState<PolicyLang>(() => defaultPolicyLang(lang));
+  const s = useSubsM(IS_HUAWEI, view);
   return (
-    <div className="space-y-3 px-4 py-4">
+    <div className="space-y-3 px-4 py-4" dir="ltr" lang={view === "zh" ? "zh-CN" : view}>
       <ScreenTitle>{s.terms}</ScreenTitle>
+      <PolicyLangSwitch value={view} onChange={setView} />
       <p className="text-xs text-subtle">{s.termsUpdated}</p>
       {s.termsBody.map((p) =>
         /^\d+\.\s/.test(p) ? (
