@@ -29,7 +29,7 @@ olduğu kimi qalır.
   işləyir. Daxil olduqda alışlar serverdə yoxlanılır və hesaba yazılır (bulud
   sinxronizasiyası, dinamik QR, digər cihazlar üçün).
 - Bir alış tokeni yalnız bir Nibras QR hesabına bağlana bilər (ilk bağlayan hesab).
-- Huawei-də **yalnız avtomatik yenilənən abunələr** var (həftəlik, aylıq, illik).
+- Huawei-də **yalnız avtomatik yenilənən abunələr** var (aylıq, illik).
   Ömürlük (birdəfəlik) paket yoxdur; AppGallery abunə müddəti ən çox 1 il olduğu üçün 5 illik paket də yoxdur.
 
 ### Kod xəritəsi
@@ -56,9 +56,10 @@ Hamısı **Auto-renewable subscription**, bir abunə qrupunda: **`Nibras QR Pro`
 
 | ID | Müddət | Paket | Qiymət |
 |---|---|---|---|
-| `weekly` | 1 həftə | Həftəlik | 4 SAR |
-| `monthly` | 1 ay | Aylıq | 8.59 SAR |
-| `yearly` | 1 il | İllik | 42.99 SAR (endirimli) |
+| `monthly` | 1 ay | Aylıq | €1.99 |
+| `yearly` | 1 il | İllik | €9.99 (aylığa görə ~58% ucuz) |
+
+Əsas qiymət avro ilə təyin olunur, digər ölkələrin qiymətini AppGallery avtomatik çevirir.
 
 ## AppGallery Connect-də ediləcəklər
 
@@ -75,7 +76,7 @@ paket `com.nibras.qr`, IAP aktivdir.
    App ID `120002599`, paket `com.nibras.qr`, şirkət/hesab adı, abunə məhsulları və qiymətləri).
    Cavab təxminən **5 iş günü** çəkir; təsdiqdən əvvəl abunə məhsulları yaradıla bilmir.
 4. **Məhsullar:** *Operate → Product management → Products*: abunə qrupu `Nibras QR Pro`,
-   içində yuxarıdakı 3 abunəni yarat (`weekly`, `monthly`, `yearly`), SAR qiymətlərini təyin et,
+   içində yuxarıdakı 2 abunəni yarat (`monthly`, `yearly`), EUR qiymətlərini təyin et,
    **Activate** et.
 5. **IAP parametrləri** (*Earn → In-App Purchases → Settings*):
    - Public key — artıq var (`iap_public_key.txt`).

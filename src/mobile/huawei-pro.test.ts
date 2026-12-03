@@ -8,10 +8,10 @@ const PKG = "com.nibras.qr";
 const now = Date.UTC(2026, 10, 27);
 const DAY = 86_400_000;
 
-test("catalogue: weekly, monthly, yearly — subscriptions only, no lifetime / 5-year", () => {
+test("catalogue: monthly, yearly — subscriptions only, no lifetime / weekly", () => {
   assert.deepEqual(
     products.map((p) => `${p.id}:${p.kind}:${p.packageType}:${p.period}`),
-    ["weekly:subscription:WEEKLY:P1W", "monthly:subscription:MONTHLY:P1M", "yearly:subscription:ANNUAL:P1Y"],
+    ["monthly:subscription:MONTHLY:P1M", "yearly:subscription:ANNUAL:P1Y"],
   );
   assert.equal(catalogue.group, "Nibras QR Pro");
   assert.ok(!products.some((p) => p.id === "lifetime"));
@@ -20,12 +20,12 @@ test("catalogue: weekly, monthly, yearly — subscriptions only, no lifetime / 5
 test("valid subscription is Pro with its expiry", () => {
   const exp = now + DAY;
   const p = proFromHuaweiPurchases(
-    [{ productId: "weekly", kind: 2, purchaseState: 0, subIsvalid: true, expirationDate: exp, autoRenewing: true, packageName: PKG }],
+    [{ productId: "monthly", kind: 2, purchaseState: 0, subIsvalid: true, expirationDate: exp, autoRenewing: true, packageName: PKG }],
     products,
     PKG,
     now,
   );
-  assert.deepEqual(p, { pro: true, expiresAt: new Date(exp).toISOString(), willRenew: true, productId: "weekly" });
+  assert.deepEqual(p, { pro: true, expiresAt: new Date(exp).toISOString(), willRenew: true, productId: "monthly" });
 });
 
 test("expired / invalid / foreign / refunded / non-subscription purchases are not Pro", () => {
