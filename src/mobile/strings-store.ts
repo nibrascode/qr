@@ -94,3 +94,144 @@ export function usePlanLabels() {
   const { lang } = useI18n();
   return PLANS[lang];
 }
+
+/**
+ * Subscription disclosure + in-app subscription terms (both stores; `{store}`
+ * is "AppGallery" or "Google Play"). AppGallery review asks for: price and
+ * period next to the buy button (from the store), auto-renewal, how to cancel,
+ * Restore, Terms and Privacy links.
+ */
+type SubsDict = {
+  terms: string;
+  autoRenew: string;
+  cancelHuawei: string;
+  cancelPlay: string;
+  termsUpdated: string;
+  termsBody: string[];
+};
+const SUBS = {
+  az: {
+    terms: "Abunə şərtləri",
+    autoRenew:
+      "Nibras QR Pro avtomatik yenilənən abunədir. Seçdiyin paketin yuxarıda göstərilən qiyməti {store} hesabından alış təsdiqlənəndə tutulur. Abunə hər dövrün (həftə, ay və ya il) sonunda eyni qiymətə avtomatik yenilənir, əgər dövr bitməmişdən ən azı 24 saat əvvəl ləğv edilməsə.",
+    cancelHuawei: "Ləğv etmək üçün: Hesab › Abunəni idarə et, və ya Ayarlar › HUAWEI ID › Ödənişlər və alışlar › Abunələr.",
+    cancelPlay: "Ləğv etmək üçün: Google Play › Ödənişlər və abunələr › Abunələr.",
+    termsUpdated: "Qüvvəyə minmə tarixi: 3 dekabr 2026",
+    termsBody: [
+      "1. Abunə",
+      "Nibras QR Pro tətbiqdə əlavə funksiyaları açır (paywall-da sadalanıb). Pulsuz funksiyalar pulsuz qalır.",
+      "2. Qiymət və ödəniş",
+      "Qiymət və müddət alışdan əvvəl göstərilir və {store} tərəfindən yerli valyutada tutulur. Ödəniş məlumatlarını biz görmürük.",
+      "3. Avtomatik yenilənmə",
+      "Abunə hər dövrün sonunda avtomatik yenilənir və növbəti dövrün haqqı dövr bitməzdən əvvəlki 24 saat ərzində tutulur. Yenilənmədən ən azı 24 saat əvvəl ləğv etsən, növbəti dövr üçün pul tutulmur.",
+      "4. Ləğv və geri qaytarma",
+      "Abunəni istənilən vaxt {store} abunə bölməsindən ləğv edə bilərsən; Pro cari dövrün sonuna qədər işləyir. Geri qaytarma {store} qaydaları ilə həyata keçirilir.",
+      "5. Bərpa",
+      "Telefonu dəyişsən və ya tətbiqi yenidən quraşdırsan, eyni {store} hesabı ilə «Alışları bərpa et» düyməsini bas.",
+      "6. Əlaqə",
+      "Suallar üçün: nibrascode@gmail.com. Ümumi şərtlər: nibrascode.com/terms.",
+    ],
+  },
+  en: {
+    terms: "Subscription terms",
+    autoRenew:
+      "Nibras QR Pro is an auto-renewable subscription. The price shown above for the plan you choose is charged to your {store} account when you confirm the purchase. The subscription renews automatically at the same price at the end of each period (week, month or year) unless it is cancelled at least 24 hours before the period ends.",
+    cancelHuawei: "To cancel: Account › Manage subscription, or Settings › HUAWEI ID › Payments & purchases › Subscriptions.",
+    cancelPlay: "To cancel: Google Play › Payments & subscriptions › Subscriptions.",
+    termsUpdated: "Effective date: 3 December 2026",
+    termsBody: [
+      "1. Subscription",
+      "Nibras QR Pro unlocks extra features in the app (listed on the paywall). Free features stay free.",
+      "2. Price and payment",
+      "The price and period are shown before you buy and are charged by {store} in your local currency. We never see your payment details.",
+      "3. Auto-renewal",
+      "The subscription renews automatically at the end of each period, and the next period is charged within 24 hours before the current one ends. Cancel at least 24 hours before renewal to avoid the next charge.",
+      "4. Cancellation and refunds",
+      "You can cancel at any time in the {store} subscriptions page; Pro stays active until the end of the current period. Refunds follow {store}'s rules.",
+      "5. Restore",
+      "After changing phones or reinstalling, tap “Restore purchases” while signed in with the same {store} account.",
+      "6. Contact",
+      "Questions: nibrascode@gmail.com. General terms: nibrascode.com/terms.",
+    ],
+  },
+  ar: {
+    terms: "شروط الاشتراك",
+    autoRenew:
+      "Nibras QR Pro اشتراك يتجدد تلقائياً. يُخصم السعر المعروض أعلاه للخطة التي تختارها من حسابك في {store} عند تأكيد الشراء. يتجدد الاشتراك تلقائياً بنفس السعر في نهاية كل فترة (أسبوع أو شهر أو سنة) ما لم يُلغَ قبل 24 ساعة على الأقل من نهاية الفترة.",
+    cancelHuawei: "للإلغاء: الحساب › إدارة الاشتراك، أو الإعدادات › HUAWEI ID › المدفوعات والمشتريات › الاشتراكات.",
+    cancelPlay: "للإلغاء: Google Play › المدفوعات والاشتراكات › الاشتراكات.",
+    termsUpdated: "تاريخ السريان: 3 ديسمبر 2026",
+    termsBody: [
+      "1. الاشتراك",
+      "يفتح Nibras QR Pro ميزات إضافية في التطبيق (مذكورة في شاشة الاشتراك). تبقى الميزات المجانية مجانية.",
+      "2. السعر والدفع",
+      "يُعرض السعر والمدة قبل الشراء ويُخصمان عبر {store} بعملتك المحلية. لا نرى بيانات الدفع.",
+      "3. التجديد التلقائي",
+      "يتجدد الاشتراك تلقائياً في نهاية كل فترة، وتُخصم الفترة التالية خلال 24 ساعة قبل انتهاء الحالية. ألغِ قبل 24 ساعة على الأقل لتجنب الخصم التالي.",
+      "4. الإلغاء والاسترداد",
+      "يمكنك الإلغاء في أي وقت من صفحة الاشتراكات في {store}؛ يبقى Pro فعالاً حتى نهاية الفترة الحالية. يخضع الاسترداد لقواعد {store}.",
+      "5. الاستعادة",
+      "بعد تغيير الهاتف أو إعادة التثبيت، اضغط «استعادة المشتريات» بنفس حساب {store}.",
+      "6. التواصل",
+      "للأسئلة: nibrascode@gmail.com. الشروط العامة: nibrascode.com/terms.",
+    ],
+  },
+  ru: {
+    terms: "Условия подписки",
+    autoRenew:
+      "Nibras QR Pro — автоматически продлеваемая подписка. Цена выбранного плана, указанная выше, списывается с аккаунта {store} при подтверждении покупки. Подписка автоматически продлевается по той же цене в конце каждого периода (неделя, месяц или год), если её не отменить минимум за 24 часа до окончания периода.",
+    cancelHuawei: "Отмена: Аккаунт › Управлять подпиской или Настройки › HUAWEI ID › Платежи и покупки › Подписки.",
+    cancelPlay: "Отмена: Google Play › Платежи и подписки › Подписки.",
+    termsUpdated: "Дата вступления в силу: 3 декабря 2026",
+    termsBody: [
+      "1. Подписка",
+      "Nibras QR Pro открывает дополнительные функции (перечислены на экране подписки). Бесплатные функции остаются бесплатными.",
+      "2. Цена и оплата",
+      "Цена и период показываются до покупки и списываются {store} в местной валюте. Мы не видим ваши платёжные данные.",
+      "3. Автопродление",
+      "Подписка продлевается автоматически в конце каждого периода; оплата следующего периода списывается в течение 24 часов до окончания текущего. Отмените минимум за 24 часа, чтобы избежать списания.",
+      "4. Отмена и возврат",
+      "Отменить можно в любое время в разделе подписок {store}; Pro действует до конца текущего периода. Возвраты — по правилам {store}.",
+      "5. Восстановление",
+      "После смены телефона или переустановки нажмите «Восстановить покупки» с тем же аккаунтом {store}.",
+      "6. Контакты",
+      "Вопросы: nibrascode@gmail.com. Общие условия: nibrascode.com/terms.",
+    ],
+  },
+  tr: {
+    terms: "Abonelik şartları",
+    autoRenew:
+      "Nibras QR Pro otomatik yenilenen bir aboneliktir. Seçtiğin paketin yukarıda gösterilen fiyatı, satın almayı onayladığında {store} hesabından alınır. Abonelik, dönem bitmeden en az 24 saat önce iptal edilmezse her dönemin (hafta, ay veya yıl) sonunda aynı fiyatla otomatik yenilenir.",
+    cancelHuawei: "İptal için: Hesap › Aboneliği yönet veya Ayarlar › HUAWEI ID › Ödemeler ve satın alımlar › Abonelikler.",
+    cancelPlay: "İptal için: Google Play › Ödemeler ve abonelikler › Abonelikler.",
+    termsUpdated: "Yürürlük tarihi: 3 Aralık 2026",
+    termsBody: [
+      "1. Abonelik",
+      "Nibras QR Pro uygulamada ek özellikleri açar (abonelik ekranında listelenir). Ücretsiz özellikler ücretsiz kalır.",
+      "2. Fiyat ve ödeme",
+      "Fiyat ve süre satın almadan önce gösterilir ve {store} tarafından yerel para biriminde alınır. Ödeme bilgilerini görmeyiz.",
+      "3. Otomatik yenileme",
+      "Abonelik her dönemin sonunda otomatik yenilenir; sonraki dönem ücreti mevcut dönem bitmeden önceki 24 saat içinde alınır. Ücret alınmaması için yenilemeden en az 24 saat önce iptal et.",
+      "4. İptal ve iade",
+      "İstediğin zaman {store} abonelikler sayfasından iptal edebilirsin; Pro mevcut dönemin sonuna kadar çalışır. İadeler {store} kurallarına tabidir.",
+      "5. Geri yükleme",
+      "Telefon değiştirdikten veya yeniden yükledikten sonra aynı {store} hesabıyla «Satın alımları geri yükle»ye dokun.",
+      "6. İletişim",
+      "Sorular: nibrascode@gmail.com. Genel şartlar: nibrascode.com/terms.",
+    ],
+  },
+} satisfies Record<Lang, SubsDict>;
+
+export function useSubsM(isHuawei: boolean) {
+  const { lang } = useI18n();
+  const d = SUBS[lang];
+  const store = isHuawei ? "AppGallery" : "Google Play";
+  const sub = (s: string) => s.replace(/\{store\}/g, store);
+  return {
+    terms: d.terms,
+    autoRenew: sub(d.autoRenew),
+    cancel: isHuawei ? d.cancelHuawei : d.cancelPlay,
+    termsUpdated: d.termsUpdated,
+    termsBody: d.termsBody.map(sub),
+  };
+}

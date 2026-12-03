@@ -1,7 +1,7 @@
 name: Android (APK + AAB)
 on:
   push:
-    branches: [main]
+    branches: [main, huawei]
   workflow_dispatch:
 
 concurrency:
@@ -89,7 +89,11 @@ jobs:
           VITE_STORE: huawei
           VITE_REVENUECAT_ANDROID_API_KEY: ''
           VITE_HUAWEI_IAP_PUBLIC_KEY: ${{ vars.HUAWEI_IAP_PUBLIC_KEY }}
-        run: npm run build:mobile && npx cap copy android
+        run: |
+          if [ -z "$VITE_HUAWEI_IAP_PUBLIC_KEY" ]; then
+            echo "::warning::Repo variable HUAWEI_IAP_PUBLIC_KEY is not set - the Huawei app will not check IAP signatures on the device (server check still applies). Set it before an AppGallery release."
+          fi
+          npm run build:mobile && npx cap copy android
 
       - name: Write agconnect-services.json (secret)
         env:

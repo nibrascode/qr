@@ -69,8 +69,11 @@ function publicKeys() {
  * is set). It is a sanity check; the server re-verifies everything.
  */
 async function signatureOk(data: string, signature: string, algorithm: string | null | undefined): Promise<boolean> {
+  // No key in this build: rely on HMS Core + the server check (docs/huawei.md).
+  if (!HUAWEI_IAP_PUBLIC_KEY) return true;
   const keys = await publicKeys();
-  if (!keys) return true;
+  // A key is configured but cannot be imported: never trust unverified data.
+  if (!keys) return false;
   try {
     const sig = Uint8Array.from(atob(signature), (c) => c.charCodeAt(0));
     const bytes = new TextEncoder().encode(data);

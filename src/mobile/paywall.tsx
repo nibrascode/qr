@@ -23,7 +23,7 @@ import { useNav } from "./nav";
 import { useIsPro, useSession } from "./session";
 import { LIMITS } from "./storage";
 import { fmt } from "./strings";
-import { usePlanLabels } from "./strings-store";
+import { usePlanLabels, useSubsM } from "./strings-store";
 import { usePaywall } from "./ui";
 import { useM } from "./use-m";
 
@@ -33,6 +33,7 @@ const ORDER: Record<string, number> = { ANNUAL: 0, MONTHLY: 1, WEEKLY: 2, LIFETI
 export function Paywall() {
   const m = useM();
   const plans = usePlanLabels();
+  const subs = useSubsM(IS_HUAWEI);
   const { open, hide } = usePaywall();
   const { t } = useI18n();
   const isPro = useIsPro();
@@ -248,17 +249,34 @@ export function Paywall() {
                 <RefreshCcw /> {m.restore}
               </Button>
             </div>
-            <p className="text-center text-[11px] text-subtle">{m.legal}</p>
-            <button
-              type="button"
-              className="block w-full text-center text-[11px] text-subtle underline"
-              onClick={() => {
-                hide();
-                useNav.getState().open("privacy");
-              }}
-            >
-              {t.legal.privacy}
-            </button>
+            <p className="text-center text-[11px] leading-relaxed text-subtle">{m.legal}</p>
+            {/* Auto-renewal disclosure (AppGallery / Play subscription rules). */}
+            <p className="text-center text-[11px] leading-relaxed text-subtle">
+              {subs.autoRenew} {subs.cancel}
+            </p>
+            <div className="flex items-center justify-center gap-4 text-[11px] text-subtle">
+              <button
+                type="button"
+                className="underline"
+                onClick={() => {
+                  hide();
+                  useNav.getState().open("terms");
+                }}
+              >
+                {subs.terms}
+              </button>
+              <span aria-hidden>·</span>
+              <button
+                type="button"
+                className="underline"
+                onClick={() => {
+                  hide();
+                  useNav.getState().open("privacy");
+                }}
+              >
+                {t.legal.privacy}
+              </button>
+            </div>
           </div>
         )}
 

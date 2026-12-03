@@ -15,6 +15,7 @@ import { CreateScreen } from "./screens/create";
 import { DynamicScreen } from "./screens/dynamic";
 import { HomeScreen } from "./screens/home";
 import { PrivacyScreen } from "./screens/privacy";
+import { TermsScreen } from "./screens/terms";
 import { SavedScreen } from "./screens/saved";
 import { ScanScreen } from "./screens/scan";
 import { TemplatesScreen } from "./screens/templates";
@@ -81,6 +82,7 @@ function Shell() {
         {sub === "batch" && <BatchScreen />}
         {sub === "dynamic" && <DynamicScreen />}
         {sub === "privacy" && <PrivacyScreen />}
+        {sub === "terms" && <TermsScreen />}
         {!sub && tab === "home" && <HomeScreen />}
         {!sub && tab === "create" && <CreateScreen />}
         {!sub && tab === "scan" && <ScanScreen registerBack={registerBack} />}
