@@ -196,7 +196,7 @@ Hesab › Əlaqə (e-poçt) və developer adı; versiya 1.1.2.
 ### Yükləmədən əvvəl AGC-də
 
 1. `store/huawei/privacy-policy.html` faylını statik səhifə kimi yerləşdir (GitHub/blog/PDF olmaz, giriş və yönləndirmə olmaz),
-   standart ünvan: `https://www.nibrascode.com/privacy/nibras-qr/huawei.html`. Başqa ünvan seçsən,
+   standart ünvan: `https://nibrascode.com/privacy/nibras-qr/huawei.html`. Başqa ünvan seçsən,
    yığımda `VITE_HUAWEI_PRIVACY_URL=<ünvan>` ver. Sonra AGC › App information › **Privacy policy URL**-ə həmin ünvanı yaz.
 2. AGC › App information › **Privacy labels / data collection** formasında: e-poçt, ad (könüllü hesab), alış tarixçəsi,
    istifadəçi kontenti (sinxron kodlar), cihaz məlumatları (HMS/ML Kit SDK) — paylaşılmır, satılmır, reklam yoxdur.

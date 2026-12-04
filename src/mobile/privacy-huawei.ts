@@ -25,7 +25,7 @@ export const HUAWEI_POLICY_EMAIL = "nibrascode@gmail.com";
  */
 const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
 export const HUAWEI_PRIVACY_URL =
-  (env.VITE_HUAWEI_PRIVACY_URL ?? "").trim() || "https://www.nibrascode.com/privacy/nibras-qr/huawei.html";
+  (env.VITE_HUAWEI_PRIVACY_URL ?? "").trim() || "https://nibrascode.com/privacy/nibras-qr/huawei.html";
 
 export const HUAWEI_PRIVACY: { en: QrPolicy; az: QrPolicy; zh: QrPolicy } = {
   en: {
