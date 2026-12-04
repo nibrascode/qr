@@ -34,13 +34,25 @@ import org.json.JSONException;
  * HMS In-App Purchases bridge for the HUAWEI AppGallery flavor
  * (JS: src/mobile/huawei-iap.ts). Only one IAP screen (sign-in / checkout)
  * can be open at a time; its result resolves the pending call.
+ *
+ * 1.1.2 (AppGallery review 2026-12-04, "Pro module cannot be used / no checkout
+ * screen"): HMS Core returns the checkout and HUAWEI ID sign-in screens either
+ * as a PendingIntent (Status.getResolution()) or, on current HMS Core versions,
+ * as a plain Intent (Status.getResolutionIntent()). 1.1.1 only handled the
+ * PendingIntent, so on the reviewers' devices createPurchaseIntent succeeded but
+ * the checkout never opened. Both forms are launched now.
  */
 @CapacitorPlugin(name = "HuaweiIap")
 public class HuaweiIapPlugin extends Plugin {
 
-    private enum Pending { NONE, ENV, BUY }
+    private enum Pending { NONE, ENV, BUY, BUY_AFTER_LOGIN }
 
+    /** Resolution delivered as a PendingIntent. */
     private ActivityResultLauncher<IntentSenderRequest> launcher;
+    /** App-side code: HMS answered without any checkout screen to open. */
+    static final int ERR_NO_CHECKOUT = -9001;
+    /** Resolution delivered as a plain Intent (current HMS Core). */
+    private ActivityResultLauncher<Intent> intentLauncher;
     private PluginCall pendingCall;
     private Pending pending = Pending.NONE;
 
@@ -49,6 +61,10 @@ public class HuaweiIapPlugin extends Plugin {
         // Registered while the activity is being created (before STARTED).
         launcher = getActivity().registerForActivityResult(
             new ActivityResultContracts.StartIntentSenderForResult(),
+            this::onResolutionResult
+        );
+        intentLauncher = getActivity().registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
             this::onResolutionResult
         );
     }
@@ -63,15 +79,27 @@ public class HuaweiIapPlugin extends Plugin {
     }
 
     private boolean launch(PluginCall call, Pending kind, Status status) {
-        PendingIntent pi = status != null ? status.getResolution() : null;
-        if (pi == null) return false;
+        if (status == null || !status.hasResolution()) return false;
+        PendingIntent pi = status.getResolution();
+        Intent intent = status.getResolutionIntent();
+        if (pi == null && intent == null) return false;
         if (pendingCall != null) {
             call.reject("Another Huawei IAP screen is already open", "BUSY");
             return true;
         }
         pendingCall = call;
         pending = kind;
-        launcher.launch(new IntentSenderRequest.Builder(pi.getIntentSender()).build());
+        try {
+            if (pi != null) {
+                launcher.launch(new IntentSenderRequest.Builder(pi.getIntentSender()).build());
+            } else {
+                intentLauncher.launch(intent);
+            }
+        } catch (RuntimeException e) {
+            pendingCall = null;
+            pending = Pending.NONE;
+            return false;
+        }
         return true;
     }
 
@@ -86,6 +114,11 @@ public class HuaweiIapPlugin extends Plugin {
             checkEnv(call, false);
         } else if (kind == Pending.BUY) {
             deliverPurchase(call, result.getData());
+        } else if (kind == Pending.BUY_AFTER_LOGIN) {
+            // HUAWEI ID sign-in finished: continue straight to the checkout
+            // (no second tap). If the user backed out, report a cancel.
+            if (result.getResultCode() == Activity.RESULT_OK) startPurchase(call, false);
+            else resolveBuy(call, "cancelled", OrderStatusCode.ORDER_STATE_CANCEL, "sign-in cancelled", null);
         }
     }
 
@@ -165,8 +198,12 @@ public class HuaweiIapPlugin extends Plugin {
             call.reject("productId is required");
             return;
         }
+        startPurchase(call, true);
+    }
+
+    private void startPurchase(PluginCall call, boolean allowLogin) {
         PurchaseIntentReq req = new PurchaseIntentReq();
-        req.setProductId(productId);
+        req.setProductId(call.getString("productId"));
         req.setPriceType(call.getInt("priceType", IapClient.PriceType.IN_APP_SUBSCRIPTION));
         String payload = call.getString("developerPayload", "");
         if (payload != null && !payload.isEmpty()) req.setDeveloperPayload(payload);
@@ -174,16 +211,16 @@ public class HuaweiIapPlugin extends Plugin {
             .createPurchaseIntent(req)
             .addOnSuccessListener(result -> {
                 if (!launch(call, Pending.BUY, result.getStatus())) {
-                    resolveBuy(call, "failed", OrderStatusCode.ORDER_STATE_FAILED, "No checkout screen", null);
+                    resolveBuy(call, "failed", ERR_NO_CHECKOUT, "HMS Core did not return a checkout screen", null);
                 }
             })
             .addOnFailureListener(e -> {
                 int code = codeOf(e);
                 if (code == OrderStatusCode.ORDER_PRODUCT_OWNED) {
                     resolveBuy(call, "owned", code, e.getMessage(), null);
-                } else if (code == OrderStatusCode.ORDER_HWID_NOT_LOGIN && e instanceof IapApiException) {
-                    // Ask for HUAWEI ID sign-in; the user taps "buy" again afterwards.
-                    if (!launch(call, Pending.ENV, ((IapApiException) e).getStatus())) {
+                } else if (allowLogin && code == OrderStatusCode.ORDER_HWID_NOT_LOGIN && e instanceof IapApiException) {
+                    // Ask for HUAWEI ID sign-in, then continue to the checkout.
+                    if (!launch(call, Pending.BUY_AFTER_LOGIN, ((IapApiException) e).getStatus())) {
                         resolveBuy(call, "failed", code, e.getMessage(), null);
                     }
                 } else {
@@ -298,5 +335,19 @@ public class HuaweiIapPlugin extends Plugin {
                 call.resolve();
             })
             .addOnFailureListener(e -> call.reject(e.getMessage(), String.valueOf(codeOf(e)), e));
+    }
+
+    // ------------------------------------------------------------------ checkAppUpdate
+    /**
+     * AppGallery Kit update check (guideline 3.9). Called from JS only after the
+     * user agreed to the privacy policy (it contacts AppGallery), never in onCreate.
+     */
+    @PluginMethod
+    public void checkAppUpdate(PluginCall call) {
+        Activity activity = getActivity();
+        activity.runOnUiThread(() -> {
+            HuaweiAppUpdate.check(activity);
+            call.resolve();
+        });
     }
 }

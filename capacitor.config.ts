@@ -10,6 +10,26 @@ import type { CapacitorConfig } from "@capacitor/cli";
  * network. A backend is only used for sign-in / plan (see `src/mobile/api.ts`,
  * `VITE_API_BASE_URL`). No `server.url`: the app never loads a remote site.
  */
+/**
+ * HUAWEI AppGallery build (`VITE_STORE=huawei npx cap sync android`): leave the
+ * Google-only native plugins out of the APK. RevenueCat brings Google Play
+ * Billing + Amazon IAP and social-login brings Google Play services sign-in
+ * (plus USE_CREDENTIALS / USE_BIOMETRIC / USE_FINGERPRINT permissions). The
+ * Huawei build uses HMS IAP and browser sign-in instead, so these are dead code
+ * there and only add permissions/SDKs reviewers must check (AppGallery 7.9 / 7.16).
+ * The Play build (default) syncs every plugin, as before.
+ */
+const HUAWEI_PLUGINS = [
+  "@capacitor-mlkit/barcode-scanning",
+  "@capacitor/app",
+  "@capacitor/browser",
+  "@capacitor/filesystem",
+  "@capacitor/haptics",
+  "@capacitor/preferences",
+  "@capacitor/share",
+];
+const isHuaweiSync = (process.env.VITE_STORE ?? "").trim() === "huawei";
+
 const config: CapacitorConfig = {
   appId: "com.nibras.qr",
   appName: "Nibras QR",
@@ -23,6 +43,7 @@ const config: CapacitorConfig = {
   android: {
     // Debug only: lets chrome://inspect attach to the WebView.
     webContentsDebuggingEnabled: process.env.CAP_DEBUG === "1",
+    ...(isHuaweiSync ? { includePlugins: HUAWEI_PLUGINS } : {}),
   },
   plugins: {
     SystemBars: {

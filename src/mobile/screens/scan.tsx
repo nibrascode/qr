@@ -126,8 +126,16 @@ export function ScanScreen({ registerBack }: { registerBack: (fn: (() => boolean
   };
   stopRef.current = stop;
 
-  const start = async (batchMode = false) => {
+  const pendingBatch = useRef(false);
+  const start = async (batchMode = false, explained = false) => {
     if (batchMode && !isPro) return showPaywall();
+    // Explain why the camera is needed BEFORE the Android permission dialog
+    // (AppGallery 7.18): first tap shows the card, "Allow camera" then asks.
+    if (!explained && (await cameraAccess()) === "ask") {
+      pendingBatch.current = batchMode;
+      setCam("ask");
+      return;
+    }
     const access = await requestCamera();
     setCam(access);
     if (access !== "granted") {
@@ -215,7 +223,7 @@ export function ScanScreen({ registerBack }: { registerBack: (fn: (() => boolean
           </div>
           <div className="flex flex-wrap gap-2">
             {cam !== "blocked" && cam !== "unsupported" && (
-              <Button size="sm" onClick={() => void start(false)}>
+              <Button size="sm" onClick={() => void start(pendingBatch.current, true)}>
                 {m.camAllow}
               </Button>
             )}

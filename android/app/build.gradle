@@ -9,8 +9,9 @@ def signingValue = { String key ->
     return v?.trim() ? v.trim() : null
 }
 def releaseKeystore = signingValue('ANDROID_KEYSTORE_FILE')
-// versionCode: 1 locally (first Play upload); CI passes ANDROID_VERSION_CODE.
-def qrVersionCode = ((signingValue('ANDROID_VERSION_CODE') ?: '1') as String).trim() as Integer
+// versionCode: CI passes ANDROID_VERSION_CODE (repo variable; must be raised for
+// every store upload). Local builds default to 9 = 1.1.2 (AppGallery had vc8 / 1.1.1).
+def qrVersionCode = ((signingValue('ANDROID_VERSION_CODE') ?: '9') as String).trim() as Integer
 if (qrVersionCode < 1 || qrVersionCode > 2100000000) {
     throw new GradleException("ANDROID_VERSION_CODE must be 1..2100000000, got ${qrVersionCode}")
 }
@@ -27,7 +28,7 @@ android {
         // CI may override versionCode (e.g. with the run number) so every
         // uploaded bundle is higher than the last one.
         versionCode(qrVersionCode)
-        versionName "1.1.1"
+        versionName "1.1.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

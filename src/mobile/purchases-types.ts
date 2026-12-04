@@ -22,7 +22,13 @@ export type StoreProduct = {
 /** `packageType`: "MONTHLY" | "ANNUAL" | "LIFETIME" (RevenueCat names, used by both stores). */
 export type StorePackage = { identifier: string; packageType: string; product: StoreProduct };
 
-export type PackagesResult = { packages: StorePackage[]; error: string | null; offering: string | null };
+export type PackagesResult = {
+  packages: StorePackage[];
+  error: string | null;
+  /** Store error code when loading failed (Huawei: HMS IAP code), for a friendly message. */
+  errorCode?: string | number | null;
+  offering: string | null;
+};
 
 /** One store implementation (selected at build time by VITE_STORE). */
 export interface StoreImpl {

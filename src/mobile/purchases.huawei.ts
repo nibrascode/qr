@@ -192,7 +192,9 @@ async function getPackages(): Promise<PackagesResult> {
   if (!purchasesAvailable()) return { packages: [], error: "store-unavailable", offering: null };
   try {
     const env = await HuaweiIap.isEnvReady({ prompt: true });
-    if (!env.ready) return { packages: [], error: `IAP ${env.code ?? ""} ${env.message ?? "not available"}`.trim(), offering: null };
+    if (!env.ready) {
+      return { packages: [], error: `IAP ${env.code ?? ""} ${env.message ?? "not available"}`.trim(), errorCode: env.code ?? null, offering: null };
+    }
     const packages: StorePackage[] = [];
     const products = await productInfos();
     for (const def of HUAWEI_PRODUCTS) {
@@ -219,13 +221,17 @@ async function getPackages(): Promise<PackagesResult> {
       error: packages.length ? null : `no products in AppGallery for ${HUAWEI_PRODUCTS.map((p) => p.id).join(", ")}`,
     };
   } catch (err) {
-    return { packages: [], error: describeError(err), offering: null };
+    const code = (err as { code?: unknown } | null)?.code;
+    return { packages: [], error: describeError(err), errorCode: typeof code === "string" || typeof code === "number" ? code : null, offering: null };
   }
 }
 
 async function buy(pkg: StorePackage): Promise<ProInfo | "cancelled"> {
   const def = HUAWEI_PRODUCTS.find((p) => p.id === pkg.identifier);
   if (!def) throw new Error(`Unknown product ${pkg.identifier}`);
+  // Make sure IAP is usable (prompts for HUAWEI ID sign-in / HMS Core update when needed).
+  const env = await HuaweiIap.isEnvReady({ prompt: true });
+  if (!env.ready) throw Object.assign(new Error(env.message || "HUAWEI IAP is not available"), { code: env.code });
   const res = await HuaweiIap.buy({ productId: def.id, priceType: SUB, developerPayload: appUserID ?? "" });
   if (res.status === "cancelled") return "cancelled";
   if (res.status === "owned") return restore();
@@ -233,7 +239,8 @@ async function buy(pkg: StorePackage): Promise<ProInfo | "cancelled"> {
     throw Object.assign(new Error(res.message || "Purchase failed"), { code: res.code });
   }
   if (!(await signatureOk(res.purchaseData, res.signature, res.signatureAlgorithm))) {
-    throw new Error("Purchase signature check failed");
+    // Do not lose a real purchase because of a local key problem: ask HMS for owned purchases.
+    return restore();
   }
   const data = parsePurchaseData(res.purchaseData);
   const pro = proFromHuaweiPurchases(data ? [data] : [], HUAWEI_PRODUCTS, PACKAGE_NAME);
@@ -251,7 +258,7 @@ async function buy(pkg: StorePackage): Promise<ProInfo | "cancelled"> {
 
 async function restore(): Promise<ProInfo> {
   const env = await HuaweiIap.isEnvReady({ prompt: true });
-  if (!env.ready) throw new Error(env.message || `HUAWEI IAP is not available (${env.code ?? "?"})`);
+  if (!env.ready) throw Object.assign(new Error(env.message || `HUAWEI IAP is not available (${env.code ?? "?"})`), { code: env.code });
   const list = await ownedAll();
   const pro = proFromHuaweiPurchases(
     list.map((o) => o.data),

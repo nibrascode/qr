@@ -93,7 +93,9 @@ jobs:
           if [ -z "$VITE_HUAWEI_IAP_PUBLIC_KEY" ]; then
             echo "::warning::Repo variable HUAWEI_IAP_PUBLIC_KEY is not set - the Huawei app will not check IAP signatures on the device (server check still applies). Set it before an AppGallery release."
           fi
-          npm run build:mobile && npx cap copy android
+          # cap sync (not copy): with VITE_STORE=huawei, capacitor.config.ts leaves
+          # the Google-only plugins (RevenueCat / Play Billing, Google sign-in SDK) out.
+          npm run build:mobile && npx cap sync android
 
       - name: Write agconnect-services.json (secret)
         env:

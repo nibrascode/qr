@@ -44,6 +44,8 @@ export interface HuaweiIapPlugin {
   /** Consumables only. Subscriptions and non-consumables must NOT be consumed. */
   consumeOrAck(opts: { purchaseToken: string }): Promise<{ code: number }>;
   manageSubscriptions(): Promise<void>;
+  /** AppGallery Kit update check (shows HMS's own dialog when a newer version exists). Call only after consent. */
+  checkAppUpdate(): Promise<void>;
 }
 
 export const HuaweiIap = registerPlugin<HuaweiIapPlugin>("HuaweiIap");

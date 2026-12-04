@@ -1,17 +1,21 @@
 import { useState } from "react";
-import { ChevronRight, Crown, ExternalLink, LogOut, Moon, RefreshCcw, ShieldCheck, Sun, Trash2 } from "lucide-react";
+import { ChevronRight, Crown, ExternalLink, LogOut, Mail, Moon, RefreshCcw, ShieldCheck, Sun, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Capacitor } from "@capacitor/core";
 import { Button } from "@/components/ui/button";
 import { LANGS, LOCALE, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { backendConfigured, IS_HUAWEI } from "../config";
+import { useConsent } from "../consent";
+import { purchaseErrorMessage } from "../purchase-errors";
+import { useComplianceM } from "../strings-compliance";
 import { haptic } from "../haptics";
 import { NIBRAS_CODE_URL, openUrl } from "../links";
 import { useNav } from "../nav";
 import { usePrefs } from "../prefs";
 import { manageSubscriptions, purchasesAvailable, restore } from "../purchases";
 import { EmailSignIn } from "../email-sign-in";
+import { useSubsM } from "../strings-store";
 import { useIsPro, useSession } from "../session";
 import { MOBILE_VERSION } from "../version";
 import { Card, ScreenTitle, usePaywall } from "../ui";
@@ -37,8 +41,43 @@ export function AccountScreen() {
   const isPro = useIsPro();
   const showPaywall = usePaywall((s) => s.show);
   const { theme, setTheme } = usePrefs();
+  const c = useComplianceM();
+  const termsLabel = useSubsM(IS_HUAWEI).terms;
+  const consent = useConsent();
+  // Sign-in / sign-up consent: unticked by default, never "sign-in means consent" (privacy FAQ 1.8).
+  const [agreed, setAgreed] = useState(false);
+  const [agreeHint, setAgreeHint] = useState(false);
+  const [confirmWithdraw, setConfirmWithdraw] = useState(false);
+
+  /** Gate for every sign-in / sign-up entry point. */
+  const canSignIn = (): boolean => {
+    if (consent.status !== "agreed") {
+      consent.ask();
+      return false;
+    }
+    if (!agreed) {
+      haptic("error");
+      setAgreeHint(true);
+      toast.error(c.signInMustAgree);
+      return false;
+    }
+    return true;
+  };
+
+  const onWithdraw = async () => {
+    try {
+      if (user) await signOut();
+    } finally {
+      await consent.withdraw();
+      setConfirmWithdraw(false);
+      toast.success(c.withdrawn);
+      // Drop every in-memory SDK/session state; the next start stays in basic mode.
+      window.setTimeout(() => window.location.reload(), 600);
+    }
+  };
 
   const onSignIn = async () => {
+    if (!canSignIn()) return;
     try {
       await signIn();
       haptic("success");
@@ -55,7 +94,8 @@ export function AccountScreen() {
       setStorePro(res);
       toast[res.pro ? "success" : "message"](res.pro ? m.restored : m.nothingToRestore);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      const msg = purchaseErrorMessage(err, c);
+      if (msg) toast.error(msg);
     }
   };
 
@@ -75,7 +115,8 @@ export function AccountScreen() {
     try {
       await manageSubscriptions();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      const msg = purchaseErrorMessage(err, c);
+      if (msg) toast.error(msg);
     }
   };
 
@@ -114,10 +155,47 @@ export function AccountScreen() {
               <GoogleMark />
               {t.login.google}
             </Button>
-            {IS_HUAWEI && backendConfigured && Capacitor.isNativePlatform() && <EmailSignIn />}
-            <button type="button" className="block w-full text-center text-[11px] text-subtle underline" onClick={() => openSub("privacy")}>
-              {t.legal.privacy}
-            </button>
+            {IS_HUAWEI && backendConfigured && Capacitor.isNativePlatform() && <EmailSignIn canStart={canSignIn} />}
+            <label
+              className={cn(
+                "flex items-start gap-3 rounded-xl p-3 text-[13px] leading-snug",
+                agreeHint && !agreed ? "bg-red-500/10 ring-1 ring-red-500/60" : "bg-bg-subtle",
+              )}
+            >
+              <input
+                type="checkbox"
+                className="mt-0.5 size-5 shrink-0 accent-[var(--color-primary)]"
+                checked={agreed}
+                onChange={(e) => {
+                  setAgreed(e.target.checked);
+                  if (e.target.checked) setAgreeHint(false);
+                }}
+              />
+              <span>
+                {c.signInAgree}{" "}
+                <button
+                  type="button"
+                  className="font-semibold text-primary underline"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    openSub("privacy");
+                  }}
+                >
+                  {t.legal.privacy}
+                </button>{" "}
+                {c.signInAgreeTerms}{" "}
+                <button
+                  type="button"
+                  className="font-semibold text-primary underline"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    openSub("terms");
+                  }}
+                >
+                  {termsLabel}
+                </button>
+              </span>
+            </label>
           </div>
         )}
       </Card>
@@ -135,9 +213,9 @@ export function AccountScreen() {
               )}
             </div>
           </div>
-          {storePro?.expiresAt && (
+          {(storePro?.expiresAt || IS_HUAWEI) && purchasesAvailable() && (
             <Button size="sm" variant="secondary" className="mt-3" onClick={() => void manage()}>
-              {m.manage}
+              {IS_HUAWEI ? c.manage : m.manage}
             </Button>
           )}
         </section>
@@ -203,14 +281,54 @@ export function AccountScreen() {
           <span className="flex-1">{t.legal.privacy}</span>
           <ChevronRight className="size-4 text-subtle rtl:rotate-180" />
         </button>
+        <button
+          type="button"
+          className="press flex w-full items-center gap-3 rounded-xl py-2 text-start text-sm"
+          onClick={() => {
+            // Capacitor hands mailto: navigations to the system (email app).
+            window.location.href = "mailto:nibrascode@gmail.com?subject=Nibras%20QR";
+          }}
+        >
+          <Mail className="size-4 text-primary" />
+          <span className="flex-1">{c.contact}</span>
+          <span className="text-xs text-subtle">nibrascode@gmail.com</span>
+        </button>
         <button type="button" className="press flex w-full items-center gap-3 rounded-xl py-2 text-start text-sm" onClick={() => void openUrl(NIBRAS_CODE_URL)}>
           <ExternalLink className="size-4 text-primary" />
           <span className="flex-1">{m.madeBy}</span>
           <span className="text-xs text-subtle">nibrascode.com</span>
         </button>
         <p className="pt-1 text-xs text-subtle">
-          Nibras QR · {t.legal.version} {MOBILE_VERSION}
+          Nibras QR · {t.legal.version} {MOBILE_VERSION} · {c.developer}
         </p>
+      </Card>
+
+      <Card className="space-y-2">
+        <p className="text-sm font-medium">{c.privacySection}</p>
+        <p className="text-xs text-muted">{consent.status === "agreed" ? c.consentGiven : c.consentNotGiven}</p>
+        {consent.status === "agreed" ? (
+          !confirmWithdraw ? (
+            <Button variant="outline" size="sm" onClick={() => setConfirmWithdraw(true)}>
+              {c.withdraw}
+            </Button>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-xs text-muted">{c.withdrawBody}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" size="sm" onClick={() => setConfirmWithdraw(false)}>
+                  {t.common.cancel}
+                </Button>
+                <Button size="sm" onClick={() => void onWithdraw()}>
+                  {c.withdrawConfirm}
+                </Button>
+              </div>
+            </div>
+          )
+        ) : (
+          <Button size="sm" onClick={consent.ask}>
+            {c.giveConsent}
+          </Button>
+        )}
       </Card>
 
       {user && (

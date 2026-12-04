@@ -16,7 +16,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Huawei build only: sign in with a 6-digit code sent by Supabase Auth
  * (fallback for users who don't want Google in the browser).
  */
-export function EmailSignIn() {
+export function EmailSignIn({ canStart }: { canStart: () => boolean }) {
   const a = useAuthM();
   const m = useM();
   const { busy, signIn } = useSession();
@@ -33,6 +33,7 @@ export function EmailSignIn() {
   };
 
   const send = async () => {
+    if (!canStart()) return;
     if (!EMAIL.test(email.trim())) return toast.error(a.invalidEmail);
     setWorking(true);
     try {
@@ -47,7 +48,7 @@ export function EmailSignIn() {
   };
 
   const verify = async () => {
-    if (!sentTo) return;
+    if (!sentTo || !canStart()) return;
     setWorking(true);
     try {
       await signIn(() => verifyEmailCode(sentTo, code));
@@ -61,7 +62,7 @@ export function EmailSignIn() {
 
   if (!open) {
     return (
-      <Button variant="outline" className="h-12 w-full gap-2.5 rounded-xl" disabled={busy} onClick={() => setOpen(true)}>
+      <Button variant="outline" className="h-12 w-full gap-2.5 rounded-xl" disabled={busy} onClick={() => canStart() && setOpen(true)}>
         <Mail className="size-4" />
         {a.emailSignIn}
       </Button>

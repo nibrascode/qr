@@ -15,7 +15,7 @@
             android:name="com.huawei.hms.client.appid"
             android:value="appid=120002599" />
 
-        <activity android:name=".MainActivity">
+        <activity android:name=".MainActivity" android:exported="true">
             <!-- Supabase OAuth (Google in the browser) returns here. -->
             <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />

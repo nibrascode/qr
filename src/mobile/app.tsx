@@ -4,6 +4,8 @@ import { Capacitor } from "@capacitor/core";
 import { Toaster } from "sonner";
 import { I18nProvider, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { checkAppUpdateAfterConsent, onConsentAgreed, useConsent } from "./consent";
+import { ConsentDialog } from "./consent-dialog";
 import { useNav, type Tab } from "./nav";
 import { Onboarding } from "./onboarding";
 import { Paywall } from "./paywall";
@@ -30,11 +32,19 @@ function Shell() {
   const backOverride = useRef<(() => boolean) | null>(null);
   const init = useSession((s) => s.init);
   const { loaded, onboarded, load, theme } = usePrefs();
+  const consent = useConsent();
+  const loadConsent = consent.load;
 
+  // Nothing that processes personal data (Supabase session, store SDKs, the
+  // AppGallery update check) starts before the user agrees to the privacy policy.
   useEffect(() => {
+    onConsentAgreed(() => {
+      void init();
+      void checkAppUpdateAfterConsent();
+    });
     void load();
-    void init();
-  }, [init, load]);
+    void loadConsent();
+  }, [init, load, loadConsent]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -67,7 +77,7 @@ function Shell() {
     { id: "account", label: m.account, icon: UserRound },
   ];
 
-  if (!loaded) return <div className="min-h-dvh bg-bg" />;
+  if (!loaded || !consent.loaded) return <div className="min-h-dvh bg-bg" />;
 
   return (
     <div className="min-h-dvh bg-bg pt-[env(safe-area-inset-top)] text-fg">
@@ -115,7 +125,9 @@ function Shell() {
         </div>
       </nav>
       <Paywall />
-      {!onboarded && <Onboarding />}
+      {consent.status !== "unknown" && !onboarded && <Onboarding />}
+      {consent.status === "unknown" && <ConsentDialog />}
+      {consent.status === "declined" && consent.prompt && <ConsentDialog dismissible />}
       <Toaster theme={theme} position="top-center" offset="calc(env(safe-area-inset-top) + 12px)" />
     </div>
   );

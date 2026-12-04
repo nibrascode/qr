@@ -18,6 +18,9 @@ import java.lang.ref.WeakReference;
  * AppGallery Kit app update (HUAWEI flavor only). Initialises the JOS client and
  * asks AppGallery whether a newer version of Nibras QR is published; if so, the
  * HMS SDK shows its own update dialog.
+ *
+ * Runs only after the user agreed to the privacy policy (JS calls
+ * HuaweiIap.checkAppUpdate from src/mobile/consent.ts), at most once per launch.
  */
 final class HuaweiAppUpdate {
     private static final String TAG = "NibrasQR-Update";
@@ -25,7 +28,11 @@ final class HuaweiAppUpdate {
 
     private HuaweiAppUpdate() {}
 
-    static void checkOnLaunch(Activity activity) {
+    private static boolean checked = false;
+
+    static synchronized void check(Activity activity) {
+        if (checked || activity == null || activity.isFinishing()) return;
+        checked = true;
         try {
             try {
                 // JOS init (no sign-in / game scopes: plain AppParams).

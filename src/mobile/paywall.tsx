@@ -18,7 +18,10 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { IS_HUAWEI } from "./config";
 import { haptic } from "./haptics";
-import { buy, getPackages, purchasesAvailable, restore, type StorePackage } from "./purchases";
+import { useConsent } from "./consent";
+import { buy, getPackages, manageSubscriptions, purchasesAvailable, restore, type StorePackage } from "./purchases";
+import { purchaseErrorMessage } from "./purchase-errors";
+import { useComplianceM } from "./strings-compliance";
 import { useNav } from "./nav";
 import { useIsPro, useSession } from "./session";
 import { LIMITS } from "./storage";
@@ -43,25 +46,38 @@ export function Paywall() {
   const [busy, setBusy] = useState(false);
 
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadCode, setLoadCode] = useState<string | number | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const c = useComplianceM();
+  const consent = useConsent((st) => st.status);
+  const askConsent = useConsent((st) => st.ask);
+  // Explicit consent to automatic renewal, never pre-ticked (AppGallery 6.2).
+  const [renewOk, setRenewOk] = useState(false);
+  const [renewHint, setRenewHint] = useState(false);
 
   // Load on every open (and on retry) — never keep an empty result forever.
+  // Store SDKs are only used after the privacy policy was accepted.
   useEffect(() => {
     if (!open) return;
+    setRenewOk(false);
+    setRenewHint(false);
+    if (consent !== "agreed") return;
     let alive = true;
     setPkgs(null);
     setLoadError(null);
-    void getPackages().then(({ packages, error }) => {
+    setLoadCode(null);
+    void getPackages().then(({ packages, error, errorCode }) => {
       if (!alive) return;
       const sorted = [...packages].sort((a, b) => (ORDER[a.packageType] ?? 9) - (ORDER[b.packageType] ?? 9));
       setPkgs(sorted);
       setLoadError(sorted.length ? null : error);
+      setLoadCode(sorted.length ? null : (errorCode ?? null));
       setSelected(sorted.find((p) => p.packageType === "ANNUAL")?.identifier ?? sorted[0]?.identifier ?? null);
     });
     return () => {
       alive = false;
     };
-  }, [open, attempt]);
+  }, [open, attempt, consent]);
 
   const monthly = pkgs?.find((p) => p.packageType === "MONTHLY");
   const savings = useMemo(() => {
@@ -110,6 +126,12 @@ export function Paywall() {
   const purchase = async () => {
     const pkg = pkgs?.find((p) => p.identifier === selected);
     if (!pkg) return;
+    if (!renewOk) {
+      haptic("error");
+      setRenewHint(true);
+      toast.error(c.renewMustAgree);
+      return;
+    }
     setBusy(true);
     try {
       const res = await buy(pkg);
@@ -122,8 +144,10 @@ export function Paywall() {
         hide();
       }
     } catch (err) {
+      const msg = purchaseErrorMessage(err, c);
+      if (!msg) return;
       haptic("error");
-      toast.error(err instanceof Error ? err.message : String(err));
+      toast.error(msg);
     } finally {
       setBusy(false);
     }
@@ -140,7 +164,8 @@ export function Paywall() {
         hide();
       } else toast.message(m.nothingToRestore);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      const msg = purchaseErrorMessage(err, c);
+      if (msg) toast.error(msg);
     } finally {
       setBusy(false);
     }
@@ -182,12 +207,25 @@ export function Paywall() {
 
         {isPro ? (
           <div className="rounded-2xl pro-gradient p-4 text-center font-semibold text-white">{m.proActive} ✓</div>
+        ) : consent !== "agreed" ? (
+          <div className="space-y-3 rounded-2xl bg-bg-subtle p-4 text-sm">
+            <p>{c.needConsent}</p>
+            <Button className="w-full" onClick={askConsent}>
+              {c.giveConsent}
+            </Button>
+          </div>
         ) : (
           <div className="space-y-3">
             {pkgs === null && <div className="h-40 animate-pulse rounded-2xl bg-bg-subtle" />}
             {pkgs?.length === 0 && (
               <div className="space-y-3 rounded-2xl bg-bg-subtle p-4 text-sm text-muted">
-                <p>{purchasesAvailable() ? m.noPackages : m.storeUnavailable}</p>
+                <p>
+                  {!purchasesAvailable()
+                    ? m.storeUnavailable
+                    : IS_HUAWEI && loadCode !== null
+                      ? purchaseErrorMessage({ code: loadCode }, c) || m.noPackages
+                      : m.noPackages}
+                </p>
                 {purchasesAvailable() && (
                   <Button size="sm" variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
                     <RefreshCcw /> {m.retry}
@@ -226,9 +264,13 @@ export function Paywall() {
                       <p className="text-xs text-muted">
                         {p.packageType === "LIFETIME"
                           ? m.oneTime
-                          : isYear && p.product.pricePerMonthString
-                            ? fmt(m.perMonthApprox, { price: p.product.pricePerMonthString })
-                            : ""}
+                          : isYear
+                            ? [p.product.pricePerMonthString ? fmt(m.perMonthApprox, { price: p.product.pricePerMonthString }) : null, c.perYearRenew]
+                                .filter(Boolean)
+                                .join(" · ")
+                            : p.packageType === "MONTHLY"
+                              ? c.perMonthRenew
+                              : ""}
                       </p>
                     </div>
                     <p className="font-display text-lg font-bold tabular-nums">{p.product.priceString}</p>
@@ -237,6 +279,44 @@ export function Paywall() {
               );
             })}
             {!user && pkgs && pkgs.length > 0 && <p className="text-xs text-subtle">{m.signInTip}</p>}
+            {pkgs && pkgs.length > 0 && (
+              <>
+                {/* Auto-renewal disclosure shown BEFORE the buy button (AppGallery 6.2 / 6.3). */}
+                <p className="text-[12px] leading-relaxed text-muted">
+                  {subs.autoRenew} {subs.cancel}
+                </p>
+                <label
+                  className={cn(
+                    "flex items-start gap-3 rounded-xl p-3 text-[13px] leading-snug",
+                    renewHint && !renewOk ? "bg-red-500/10 ring-1 ring-red-500/60" : "bg-bg-subtle",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 size-5 shrink-0 accent-[var(--color-primary)]"
+                    checked={renewOk}
+                    onChange={(e) => {
+                      setRenewOk(e.target.checked);
+                      if (e.target.checked) setRenewHint(false);
+                    }}
+                  />
+                  <span>
+                    {c.renewAgree}{" "}
+                    <button
+                      type="button"
+                      className="font-semibold text-primary underline"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        hide();
+                        useNav.getState().open("terms");
+                      }}
+                    >
+                      {subs.terms}
+                    </button>
+                  </span>
+                </label>
+              </>
+            )}
             <Button
               className="shimmer h-13 w-full rounded-2xl pro-gradient text-base font-bold text-white"
               disabled={busy || !selected}
@@ -248,12 +328,23 @@ export function Paywall() {
               <Button variant="ghost" size="sm" disabled={busy || !purchasesAvailable()} onClick={() => void doRestore()}>
                 <RefreshCcw /> {m.restore}
               </Button>
+              {IS_HUAWEI && purchasesAvailable() && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() =>
+                    void manageSubscriptions().catch((err) => {
+                      const msg = purchaseErrorMessage(err, c);
+                      if (msg) toast.error(msg);
+                    })
+                  }
+                >
+                  {c.manage}
+                </Button>
+              )}
             </div>
             <p className="text-center text-[11px] leading-relaxed text-subtle">{m.legal}</p>
-            {/* Auto-renewal disclosure (AppGallery / Play subscription rules). */}
-            <p className="text-center text-[11px] leading-relaxed text-subtle">
-              {subs.autoRenew} {subs.cancel}
-            </p>
             <div className="flex items-center justify-center gap-4 text-[11px] text-subtle">
               <button
                 type="button"

@@ -109,3 +109,59 @@ export function combineServerPro(
   const exp = on.map((x) => x.expiresAt as string).sort((x, y) => Date.parse(y) - Date.parse(x))[0];
   return { pro: true, expiresAt: exp };
 }
+
+/** Friendly-message key for a HUAWEI IAP / HMS Core error code (see strings-compliance.ts `iap`). */
+export type IapErrorKind =
+  | "cancelled"
+  | "owned"
+  | "noCheckout"
+  | "notLoggedIn"
+  | "notActivated"
+  | "network"
+  | "area"
+  | "agreement"
+  | "risk"
+  | "pending"
+  | "frequent"
+  | "hmsCore"
+  | "generic";
+
+/**
+ * Maps HMS IAP OrderStatusCode values (com.huawei.hms.iap.entity.OrderStatusCode)
+ * and HMS Core availability errors (907135xxx) to a message kind, so the paywall
+ * never shows raw SDK text such as "No checkout screen".
+ */
+export function iapErrorKind(code: number | string | null | undefined): IapErrorKind {
+  const n = typeof code === "string" ? Number.parseInt(code, 10) : code;
+  if (n === null || n === undefined || Number.isNaN(n)) return "generic";
+  switch (n) {
+    case 60000:
+      return "cancelled";
+    case 60051:
+      return "owned";
+    case -9001: // HuaweiIapPlugin.ERR_NO_CHECKOUT
+      return "noCheckout";
+    case 60050:
+      return "notLoggedIn";
+    case 60002: // IAP not activated for the app
+    case 60003: // product invalid / not active
+    case 60006:
+    case 60007:
+      return "notActivated";
+    case 60005:
+      return "network";
+    case 60054:
+      return "area";
+    case 60055:
+      return "agreement";
+    case 60056:
+      return "risk";
+    case 60057:
+      return "pending";
+    case 60004:
+      return "frequent";
+    default:
+      if (n >= 907135000 && n <= 907135999) return "hmsCore";
+      return "generic";
+  }
+}

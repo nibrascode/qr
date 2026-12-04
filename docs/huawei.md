@@ -41,7 +41,9 @@ olduğu kimi qalır.
   (`isEnvReady`, `getProducts`, `buy`, `ownedPurchases`, `consumeOrAck`, `manageSubscriptions`)
 - `src/mobile/purchases.ts` — ümumi interfeys; `purchases.revenuecat.ts` (Play), `purchases.huawei.ts` (Huawei)
 - `src/mobile/backend.ts` — brauzerdə Google girişi, e-poçt kodu, `verifyHuaweiPurchases`
-- `src/mobile/email-sign-in.tsx`, `src/mobile/strings-store.ts`, `src/mobile/privacy-text.ts` (`huaweiPolicy`)
+- `src/mobile/email-sign-in.tsx`, `src/mobile/strings-store.ts`
+- `src/mobile/privacy-huawei.ts` — AppGallery məxfilik siyasəti (developer **Mahir Aliyev**), tətbiqdaxili ekran + `store/huawei/privacy-policy.html` (`npm run huawei:privacy`)
+- `src/mobile/consent.ts`, `consent-dialog.tsx` — ilk açılışda məxfilik razılığı (Razıyam / Razı deyiləm), razılıqdan əvvəl heç bir SDK/şəbəkə işə düşmür
 - `supabase/migrations/20261127090000_huawei_iap.sql` — `store_purchases`, `huawei_notifications`, `huawei_pro_state`, `huawei_is_pro`, genişlənmiş `is_pro` (yalnız əlavə)
 - `supabase/functions/_shared/huawei.ts`, `huawei-iap-verify`, `huawei-iap-notify`
 
@@ -160,7 +162,7 @@ npm run build:mobile && npx cap sync android
 
 # HUAWEI AppGallery
 VITE_STORE=huawei VITE_HUAWEI_IAP_PUBLIC_KEY="$(tr -d '\n' < iap_public_key.txt)" npm run build:mobile
-npx cap copy android
+VITE_STORE=huawei npx cap sync android   # sync (copy deyil): RevenueCat / Google sign-in plaqinləri çıxarılır
 (cd android && ./gradlew assembleHuaweiDebug)        # app/build/outputs/apk/huawei/debug/
 ```
 
@@ -178,3 +180,27 @@ CI (`.github/workflows/build-apk.yml`) hər iki versiyanı yığır: `QR-debug-a
 4. Hesab → Google və ya e-poçt kodu ilə daxil ol → Supabase-də `store_purchases` sətri,
    `select public.huawei_is_pro('<user id>')` = `true` (`entitlements` dəyişmir).
 5. «Bərpa et», «İdarə et» (Huawei abunə ekranı), abunəni ləğv et → bildiriş `huawei_notifications`-a düşür.
+
+## 1.1.2 — AppGallery rəddi (4 dekabr 2026) və düzəlişlər
+
+| Rədd səbəbi | Kök səbəb | Düzəliş |
+|---|---|---|
+| 3.1 «nibras QR Pro module cannot be used», «no checkout screen» | `HuaweiIapPlugin` yalnız `Status.getResolution()` (PendingIntent) açırdı. Yeni HMS Core ödəniş ekranını `Status.getResolutionIntent()` (adi Intent) kimi qaytarır → `getResolution()==null` → «No checkout screen» xətası | Hər iki forma açılır (`StartIntentSenderForResult` + `StartActivityForResult`); HUAWEI ID girişindən sonra ödəniş avtomatik davam edir; bütün IAP kodları üçün anlaşıqlı mesajlar; alışdan əvvəl avtomatik yenilənmə razılığı qutusu (6.2) |
+| 7.1 Siyasətdə developer adı yükləyən hesabla eyni deyil | Siyasətdə operator «Nibras Code» idi, AGC-də developer **Mahir Aliyev** | Yeni AppGallery siyasəti (EN/AZ/简体中文): tətbiq adı **Nibras QR**, developer **Mahir Aliyev**, bütün SDK-lar, icazələr, saxlama, hüquqlar, silmə. Eyni mətn `store/huawei/privacy-policy.html`-də |
+| 7.5 İlk açılışda / girişdə siyasət göstərilmir | Razılıq pəncərəsi yox idi; Supabase sessiyası, HMS IAP və `checkAppUpdate` `onCreate`-də işə düşürdü | İlk açılışda Razıyam / Razı deyiləm pəncərəsi; razılıqdan əvvəl heç nə işə düşmür (update yoxlaması JS-dən razılıqdan sonra); «Razı deyiləm» → əsas oflayn rejim; giriş ekranında işarələnməmiş razılıq qutusu + Siyasət/Şərtlər linkləri; Hesab › Məxfilik › «Razılığı geri götür» |
+
+Əlavə: Huawei APK-dan RevenueCat (Google Play Billing + Amazon IAP) və Google sign-in SDK çıxarıldı
+(`USE_CREDENTIALS`, `USE_BIOMETRIC`, `USE_FINGERPRINT` icazələri getdi); kamera icazəsindən əvvəl izah;
+Hesab › Əlaqə (e-poçt) və developer adı; versiya 1.1.2.
+
+### Yükləmədən əvvəl AGC-də
+
+1. `store/huawei/privacy-policy.html` faylını statik səhifə kimi yerləşdir (GitHub/blog/PDF olmaz, giriş və yönləndirmə olmaz),
+   standart ünvan: `https://www.nibrascode.com/privacy/nibras-qr/huawei.html`. Başqa ünvan seçsən,
+   yığımda `VITE_HUAWEI_PRIVACY_URL=<ünvan>` ver. Sonra AGC › App information › **Privacy policy URL**-ə həmin ünvanı yaz.
+2. AGC › App information › **Privacy labels / data collection** formasında: e-poçt, ad (könüllü hesab), alış tarixçəsi,
+   istifadəçi kontenti (sinxron kodlar), cihaz məlumatları (HMS/ML Kit SDK) — paylaşılmır, satılmır, reklam yoxdur.
+3. IAP: *Earn › In-App Purchases* aktiv, `monthly` və `yearly` **Active**, public key repo dəyişənində (`HUAWEI_IAP_PUBLIC_KEY`).
+4. Repo dəyişəni `ANDROID_VERSION_CODE` → **9** (AGC-də 8 var).
+5. Rəyçi qeydi (Notes for review): «Pro: Account › nibras QR Pro › tick auto-renew consent › Continue → HUAWEI checkout.
+   Sign-in optional (Google or email code). First launch shows the privacy consent dialog.»

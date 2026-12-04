@@ -9,7 +9,7 @@ public class MainActivity extends BridgeActivity {
         // Store-specific plugins (huawei flavor: HuaweiIap; play flavor: none).
         StorePlugins.register(this);
         super.onCreate(savedInstanceState);
-        // huawei flavor: AppGallery update check (checkAppUpdate); play flavor: no-op.
+        // Both flavors: no-op (the huawei update check runs from JS after privacy consent).
         StorePlugins.onLaunch(this);
     }
 }
