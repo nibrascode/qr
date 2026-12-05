@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import { Preferences } from "@capacitor/preferences";
+import { toast } from "sonner";
 import type { Plan } from "@/lib/qr/types";
 import {
+  completeAuthDeepLink,
   currentSession,
   signInWithGoogle,
   signOut as backendSignOut,
@@ -11,7 +13,7 @@ import {
   verifyEntitlement,
   type MobileUser,
 } from "./backend";
-import { backendConfigured } from "./config";
+import { backendConfigured, IS_HUAWEI } from "./config";
 import {
   configurePurchases,
   getProInfo,
@@ -37,6 +39,8 @@ type SessionState = {
   init: () => Promise<void>;
   /** Google by default; pass another sign-in (e.g. email code) to reuse the same post-sign-in steps. */
   signIn: (via?: () => Promise<MobileUser>) => Promise<void>;
+  /** Huawei build: completes sign-in from the email link deep link. */
+  signInWithLink: (url: string) => Promise<void>;
   signOut: () => Promise<void>;
   /** Deletes the account on the server, then signs out locally. */
   deleteAccount: () => Promise<void>;
@@ -46,6 +50,19 @@ type SessionState = {
 };
 
 let initOnce: Promise<void> | null = null;
+
+class LinkIgnored extends Error {}
+
+async function listenForEmailLinks(onUrl: (url: string) => void): Promise<void> {
+  try {
+    const { App } = await import("@capacitor/app");
+    await App.addListener("appUrlOpen", ({ url }) => onUrl(url));
+    const launch = await App.getLaunchUrl();
+    if (launch?.url) onUrl(launch.url);
+  } catch {
+    /* web preview: no deep links */
+  }
+}
 
 export const useSession = create<SessionState>((set, get) => ({
   user: null,
@@ -69,6 +86,10 @@ export const useSession = create<SessionState>((set, get) => ({
           else if (s?.user) set({ user: toMobileUser(s.user) });
         });
       }
+
+      // Huawei build: the link in the sign-in email opens the app through
+      // com.nibras.qr://auth-callback (custom scheme, works without Google Play services).
+      if (backendConfigured && IS_HUAWEI) void listenForEmailLinks((url) => get().signInWithLink(url));
 
       const ok = await configurePurchases(user?.id ?? null, (p) => get().setStorePro(p));
       if (ok) {
@@ -106,6 +127,21 @@ export const useSession = create<SessionState>((set, get) => ({
       console.warn("sync failed", err);
     } finally {
       set({ syncing: false });
+    }
+  },
+
+  signInWithLink: async (url) => {
+    if (get().busy) return;
+    try {
+      await get().signIn(async () => {
+        const u = await completeAuthDeepLink(url);
+        if (!u) throw new LinkIgnored();
+        return u;
+      });
+    } catch (err) {
+      if (err instanceof LinkIgnored) return;
+      console.warn("email link sign-in failed", err);
+      toast.error(err instanceof Error ? err.message : String(err));
     }
   },
 
