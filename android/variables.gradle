@@ -13,4 +13,6 @@ ext {
     androidxJunitVersion = '1.3.0'
     androidxEspressoCoreVersion = '3.7.0'
     cordovaAndroidVersion = '14.0.1'
+    hmsIapVersion = '6.16.6.306'
+    hmsAppServiceVersion = '6.16.2.300'
 }

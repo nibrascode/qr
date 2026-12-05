@@ -1,0 +1,20 @@
+{
+  "$comment": "Huawei AppGallery IAP products of Nibras QR — the ONE place to change product ids. Used by the app (src/mobile/purchases.huawei.ts) and by the Supabase edge functions (huawei-iap-verify / huawei-iap-notify). All are auto-renewable subscriptions in ONE subscription group ('Nibras QR Pro'); every product listed here unlocks Pro. The paywall skips products AppGallery does not return. priceEur is documentation only (base price; AppGallery converts other countries) — real prices come from AppGallery.",
+  "group": "Nibras QR Pro",
+  "products": [
+    {
+      "id": "monthly",
+      "kind": "subscription",
+      "packageType": "MONTHLY",
+      "period": "P1M",
+      "priceEur": 1.99
+    },
+    {
+      "id": "yearly",
+      "kind": "subscription",
+      "packageType": "ANNUAL",
+      "period": "P1Y",
+      "priceEur": 9.99
+    }
+  ]
+}

@@ -12,7 +12,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
  */
 const config: CapacitorConfig = {
   appId: "com.nibras.qr",
-  appName: "QR",
+  appName: "Nibras QR",
   webDir: "mobile/dist",
   // Matches the app's dark theme so no white flash shows behind the WebView.
   backgroundColor: "#000000",
