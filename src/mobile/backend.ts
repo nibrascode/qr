@@ -6,6 +6,7 @@ import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { createClient, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { combineServerPro } from "./huawei-pro";
+import { parseAuthCallback } from "./email-otp";
 import { AUTH_REDIRECT_URL, GOOGLE_WEB_CLIENT_ID, IS_HUAWEI, SUPABASE_KEY, SUPABASE_URL } from "./config";
 
 export type MobileUser = { id: string; name: string | null; email: string | null; image: string | null };
@@ -102,7 +103,13 @@ async function signInWithGoogleBrowser(): Promise<MobileUser> {
   });
   if (error) throw error;
   if (!data.url) throw new Error("Sign-in failed");
-  const callback = await openAndWaitForRedirect(data.url);
+  let callback: string;
+  oauthInFlight = true;
+  try {
+    callback = await openAndWaitForRedirect(data.url);
+  } finally {
+    oauthInFlight = false;
+  }
   const u = new URL(callback);
   const params = new URLSearchParams(u.search);
   new URLSearchParams(u.hash.replace(/^#/, "")).forEach((v, k) => params.set(k, v));
@@ -141,10 +148,40 @@ async function openAndWaitForRedirect(url: string): Promise<string> {
   });
 }
 
-/** Email sign-in, step 1: Supabase emails a 6-digit code (template must contain {{ .Token }}). */
+/** True while the Google browser sign-in waits for its own auth-callback deep link. */
+let oauthInFlight = false;
+
+/**
+ * Email sign-in, step 1: Supabase emails a one-time code (template must contain
+ * {{ .Token }}). The link in the same email redirects to the app's custom
+ * scheme (com.nibras.qr://auth-callback, no Google Play services / App Links
+ * needed) and is completed by `completeAuthDeepLink`.
+ */
 export async function sendEmailCode(email: string): Promise<void> {
-  const { error } = await supabase().auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+  const { error } = await supabase().auth.signInWithOtp({
+    email: email.trim(),
+    options: { shouldCreateUser: true, emailRedirectTo: AUTH_REDIRECT_URL },
+  });
   if (error) throw error;
+}
+
+/**
+ * Huawei build: the magic link from the sign-in email opened the app
+ * (com.nibras.qr://auth-callback?code=…). Returns null when the URL is not an
+ * email sign-in callback (or the Google browser flow is handling it).
+ */
+export async function completeAuthDeepLink(url: string): Promise<MobileUser | null> {
+  if (oauthInFlight) return null;
+  const cb = parseAuthCallback(url, AUTH_REDIRECT_URL);
+  if (cb.kind === "none") return null;
+  if (cb.kind === "error") throw new Error(cb.message);
+  const { data, error } =
+    cb.kind === "code"
+      ? await supabase().auth.exchangeCodeForSession(cb.code)
+      : await supabase().auth.verifyOtp({ token_hash: cb.tokenHash, type: cb.type as "email" | "magiclink" | "signup" });
+  if (error) throw error;
+  if (!data.user) throw new Error("Sign-in failed");
+  return toMobileUser(data.user);
 }
 
 /** Email sign-in, step 2: verify the code → session. */

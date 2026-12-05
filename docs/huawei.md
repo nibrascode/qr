@@ -204,3 +204,26 @@ Hesab › Əlaqə (e-poçt) və developer adı; versiya 1.1.2.
 4. Repo dəyişəni `ANDROID_VERSION_CODE` → **9** (AGC-də 8 var).
 5. Rəyçi qeydi (Notes for review): «Pro: Account › nibras QR Pro › tick auto-renew consent › Continue → HUAWEI checkout.
    Sign-in optional (Google or email code). First launch shows the privacy consent dialog.»
+
+## 1.1.3 — AppGallery qeydi (5 dekabr 2026): e-poçtla giriş HMS cihazlarında
+
+Hesabat (1.1.2 təsdiqləndi, 1 xəbərdarlıq): *«On HMS devices, when logging in via email, the link received
+in the email cannot be opened. When attempting to log in again with a different email, the application page
+displays 'Email sending limit exceeded.'»*
+
+| Problem | Səbəb | Düzəliş |
+|---|---|---|
+| E-poçtdakı link açılmır | Supabase şablonlarında kod (`{{ .Token }}`) yox idi, məktubda yalnız link gəlirdi; `signInWithOtp` `emailRedirectTo` vermirdi, link Site URL-ə (sayta) gedirdi | Tətbiq: link `com.nibras.qr://auth-callback`-a qayıdır (adi custom scheme, Google Play xidmətləri / App Links lazım deyil) və tətbiq onu qəbul edib sessiya açır (`completeAuthDeepLink`, soyuq başlanğıc da). **Supabase:** şablonlara kod əlavə et (aşağıda) |
+| «Email sending limit exceeded» | Supabase-in daxili poçtu saatda ~2 məktub (bütün layihə üçün) | Tətbiq: göndərişdən sonra 60 s gözləmə («Yenidən göndər (42 san.)»), limit xətasında anlaşıqlı mesaj. **Supabase:** öz SMTP + limiti qaldır |
+
+Kod sahəsi 6–10 rəqəm qəbul edir (Supabase OTP uzunluğu nə olursa olsun), mətnlərdə «8 rəqəmli» yazısı götürüldü.
+
+### Supabase-də ediləcəklər (`rbnhwyvpuobdmgqjdiyj`)
+
+1. *Authentication → Emails → Templates → Magic Link* **və** *Confirm signup*: mövcud mətni saxla, əlavə et:
+   `<p>Giriş kodu / Sign-in code: <strong>{{ .Token }}</strong></p>`
+2. *Authentication → URL Configuration → Redirect URLs*: `com.nibras.qr://auth-callback` olsun.
+3. *Authentication → Emails → SMTP Settings*: öz SMTP (məs. Resend: host `smtp.resend.com`, port 465, user `resend`,
+   parol = Resend API key, göndərən domen təsdiqlənmiş olmalıdır; və ya Gmail: `smtp.gmail.com`, 465, Gmail ünvanı + App Password).
+4. SMTP-dən sonra *Authentication → Rate Limits → Emails sent*: məs. **30 / saat**.
+5. Repo dəyişəni `ANDROID_VERSION_CODE` → **10** (AGC-də 9 / 1.1.2 var).
